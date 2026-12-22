@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { assert } from "chai";
 import { filter, parse, FilterOptions } from "../src";
 
@@ -105,5 +106,63 @@ describe("filter — case-insensitive comparisons (RFC 7643 §2.7)", () => {
         ];
         const ret = users.filter(f);
         assert.deepEqual(ret, [users[0], users[1]]);
+    });
+});
+
+describe("filter — Date values (RFC 7644 §3.4.2.2)", () => {
+    const match = (exp: string, created: any = new Date("2024-01-01T00:00:00Z")) =>
+        filter(parse(`meta.created ${exp}`))({ meta: { created } });
+
+    it("Microsoft Entra ID use case — meta.Created gt a dateTime with an offset", () => {
+        const f = filter(parse(`meta.Created gt "2015-10-10T14:38:21.8617979-07:00"`));
+        assert.isTrue(f({ meta: { created: new Date("2015-10-10T21:38:22Z") } }));
+        assert.isFalse(f({ meta: { created: new Date("2015-10-10T21:38:21Z") } }));
+    });
+
+    it("compares chronologically", () => {
+        const before = `"2015-10-10T00:00:00Z"`;
+        const after = `"2030-10-10T00:00:00Z"`;
+        for (const op of ["gt", "ge", "ne"]) assert.isTrue(match(`${op} ${before}`), op);
+        for (const op of ["lt", "le", "eq"]) assert.isFalse(match(`${op} ${before}`), op);
+        for (const op of ["lt", "le", "ne"]) assert.isTrue(match(`${op} ${after}`), op);
+        for (const op of ["gt", "ge", "eq"]) assert.isFalse(match(`${op} ${after}`), op);
+    });
+
+    it("treats the same instant as equal whatever its offset", () => {
+        for (const same of [`"2024-01-01T00:00:00Z"`, `"2024-01-01T01:00:00+01:00"`, `"2023-12-31t16:00:00.000-08:00"`]) {
+            for (const op of ["eq", "ge", "le"]) assert.isTrue(match(`${op} ${same}`), `${op} ${same}`);
+            for (const op of ["ne", "gt", "lt"]) assert.isFalse(match(`${op} ${same}`), `${op} ${same}`);
+        }
+    });
+
+    it("reads a dateTime without offset as UTC, whatever the server time zone", () => {
+        const tz = process.env.TZ;
+        try {
+            for (const zone of ["UTC", "America/Los_Angeles", "Asia/Tokyo"]) {
+                process.env.TZ = zone;
+                assert.isTrue(match(`eq "2024-01-01T00:00:00"`), zone);
+                assert.isTrue(match(`gt "2023-12-31T23:59:59.999"`), zone);
+                assert.isTrue(match(`lt "2024-01-01T00:00:01"`), zone);
+            }
+        } finally {
+            if (tz === undefined) delete process.env.TZ;
+            else process.env.TZ = tz;
+        }
+    });
+
+    it("only matches ne when either side is not a valid dateTime", () => {
+        // Date.parse accepts "room 5" (May 2001), which is not a dateTime.
+        for (const invalid of [`"nope"`, `""`, `"room 5"`, `"2015-10-10"`, `"2015-13-45T00:00:00Z"`, `null`]) {
+            for (const op of ["eq", "gt", "lt", "ge", "le"]) assert.isFalse(match(`${op} ${invalid}`), `${op} ${invalid}`);
+            assert.isTrue(match(`ne ${invalid}`), `ne ${invalid}`);
+        }
+        const invalidDate = new Date(NaN);
+        for (const op of ["eq", "gt", "lt", "ge", "le"]) assert.isFalse(match(`${op} "2024-01-01T00:00:00Z"`, invalidDate), op);
+        assert.isTrue(match(`ne "2024-01-01T00:00:00Z"`, invalidDate));
+    });
+
+    it("still compares string values as strings", () => {
+        assert.isTrue(match(`gt "2015-10-10"`, "2024-01-01T00:00:00Z"));
+        assert.isFalse(match(`eq "2024-01-01T01:00:00+01:00"`, "2024-01-01T00:00:00Z"));
     });
 });
