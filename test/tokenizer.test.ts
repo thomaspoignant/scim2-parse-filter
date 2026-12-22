@@ -65,4 +65,22 @@ describe("tokenizer", () => {
       EOT,
     ]);
   });
+
+  it("line breaks in quoted values", () => {
+    assert.deepEqual(tokenizer('userName eq "a\n\nb"'), [
+      tok("userName", "Word"),
+      tok("eq", "Word"),
+      tok('"a\n\nb"', "Quoted"),
+      EOT,
+    ]);
+  });
+
+  // ReDoS regression: fails on mocha's default 2s timeout if backtracking is
+  // exponential. Keep it at 30 line breaks, more would hang instead of failing.
+  it("unterminated quoted value with many line breaks", () => {
+    assert.throws(
+      () => tokenizer('userName eq "' + "\n".repeat(30) + "x"),
+      /unexpected token/,
+    );
+  });
 });
