@@ -10,14 +10,15 @@ export type Token = {
 export function tokenizer(f: string): Token[] {
   const ret: Token[] = [];
   let rest = f;
-  // An unsigned number followed by a space stays a Word: it can be an attribute name (123 eq "x").
-  const patterns = /^(?:(\s+)|((?!\w[-\w.]*\s)-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![-\w._:\/]))|("(?:[^"\\]|\\.)*")|([[()]|]\.?)|(\w[-\w._:\/%]*))/;
+  const patterns = /^(?:(\s+)|(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![-\w._:\/]))|("(?:[^"\\]|\\.)*")|([[()]|]\.?)|(\w[-\w._:\/%]*))/;
   let n;
   while ((n = patterns.exec(rest))) {
     if (n[1] || n[0].length === 0) {
       //
     } else if (n[2]) {
-      ret.push({ literal: n[2], type: "Number" });
+      // An unsigned number before a space can be an attribute name: 123 eq "x"
+      const type = /^\d[-\w.]*\s/.test(rest) ? "Word" : "Number";
+      ret.push({ literal: n[2], type });
     } else if (n[3]) {
       const literal = n[3].replace(/\\(?!")/g, '\\\\');
       ret.push({ literal, type: "Quoted" });
