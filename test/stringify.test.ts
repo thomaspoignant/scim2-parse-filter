@@ -107,6 +107,8 @@ describe('stringify', () => {
       `title pr or userType eq "Intern"`,
       or(pr("title"), eq("userType", "Intern"))
     );
+    test('balance lt -10 and balance gt -100', and(op("lt", "balance", -10), op("gt", "balance", -100)));
+    test('title pr and (balance gt 10 or balance lt -10)', and(pr("title"), or(op("gt", "balance", 10), op("lt", "balance", -10))));
     test(
       `schemas eq "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"`,
       eq(

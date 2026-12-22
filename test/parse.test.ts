@@ -124,6 +124,8 @@ describe('parse', () => {
     test('balance lt 10 and title pr', and(op("lt", "balance", 10), pr("title")));
     test('balance lt -10 and title pr', and(op("lt", "balance", -10), pr("title")));
     test('balance lt -10 and balance gt -100', and(op("lt", "balance", -10), op("gt", "balance", -100)));
+    test('title pr and (balance gt 10 or balance lt -10)', and(pr("title"), or(op("gt", "balance", 10), op("lt", "balance", -10))));
+    test('balance lt 1e+21 and title pr', and(op("lt", "balance", 1e21), pr("title")));
     test(
       `schemas eq "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"`,
       eq(
@@ -273,6 +275,7 @@ describe('parse', () => {
 
   describe('attrPath start with number', () => {
     test('064869bf-be25-466f-803d-004a0540574b eq "bjensen"', eq("064869bf-be25-466f-803d-004a0540574b", "bjensen"));
+    test('123 eq "bjensen"', eq("123", "bjensen"));
 
     it('consistent parse and stringify', () => {
       const f : Filter = {

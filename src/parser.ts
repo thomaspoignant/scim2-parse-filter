@@ -10,7 +10,8 @@ export type Token = {
 export function tokenizer(f: string): Token[] {
   const ret: Token[] = [];
   let rest = f;
-  const patterns = /^(?:(\s+)|(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![-\w._:\/\)]))|("(?:[^"\\]|\\.)*")|([[()]|]\.?)|(\w[-\w._:\/%]*))/;
+  // An unsigned number followed by a space stays a Word: it can be an attribute name (123 eq "x").
+  const patterns = /^(?:(\s+)|((?!\w[-\w.]*\s)-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![-\w._:\/]))|("(?:[^"\\]|\\.)*")|([[()]|]\.?)|(\w[-\w._:\/%]*))/;
   let n;
   while ((n = patterns.exec(rest))) {
     if (n[1] || n[0].length === 0) {
