@@ -28,6 +28,21 @@ describe("filter", () => {
         const ret = users.filter(f);
         assert.deepEqual(ret, users);
     });
+    [
+        `members[$ref eq "foo"]`,
+        `members.$ref eq "foo"`,
+        `members[type eq "User"].$ref eq "foo"`,
+    ].forEach((query) => {
+        it(`end to end ${query}`, () => {
+            const groups = [
+                { members: [{ type: "User", $ref: "foo" }] },
+                { members: [{ type: "User", $ref: "bar" }] },
+                { members: [{ type: "User" }] },
+            ];
+            const ret = groups.filter(filter(parse(query)));
+            assert.deepEqual(ret, [groups[0]]);
+        });
+    });
 });
 
 describe("filter — case-insensitive comparisons (RFC 7643 §2.7)", () => {

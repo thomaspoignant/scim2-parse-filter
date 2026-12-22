@@ -253,6 +253,12 @@ describe('parse', () => {
         eq("name", "foo"),
       )
     );
+    test(`members[$ref eq "foo"]`, v("members", eq("$ref", "foo")));
+    test(`members.$ref eq "foo"`, eq("members.$ref", "foo"));
+    test(
+      `members[type eq "User"].$ref eq "foo"`,
+      and(v("members", eq("type", "User")), eq("members.$ref", "foo"))
+    );
     test(
       `emails[type eq "work" and value co "@example.com"] or ims[type eq "xmpp" and value co "@foo.com"]`,
       or(
