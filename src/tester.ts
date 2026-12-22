@@ -7,6 +7,17 @@ export interface FilterOptions {
   caseExact?: boolean | CaseExactResolver;
 }
 
+// xsd:dateTime, required by RFC 7643 §2.3.5. Date.parse alone is too lax: it reads "room 5" as May 2001.
+const DATE_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)?$/i;
+
+// Returns NaN when v is not a dateTime, so that only "ne" matches.
+function parseDateTime(v: string): number {
+  const m = DATE_TIME.exec(v);
+  if (m === null) return NaN;
+  // Date.parse reads a dateTime without offset in the server's time zone: use UTC instead.
+  return Date.parse(m[2] ? v : `${v}Z`);
+}
+
 export class Tester {
   constructor(private readonly options: FilterOptions = {}) {}
   static readonly UNDEF = Symbol("undefined");
@@ -31,17 +42,22 @@ export class Tester {
         );
       case "pr":
         return this.attrTest(this.attrPath(f.attrPath), r, s => this[f.op](s));
-      case "eq":
-      case "ne":
       case "co":
       case "sw":
       case "ew":
+        return this.attrTest(this.attrPath(f.attrPath), r, s =>
+          this[f.op](s, f.compValue, f.attrPath)
+        );
+      case "eq":
+      case "ne":
       case "gt":
       case "lt":
       case "ge":
       case "le":
         return this.attrTest(this.attrPath(f.attrPath), r, s =>
-          this[f.op](s, f.compValue, f.attrPath)
+          s instanceof Date && typeof f.compValue === "string"
+            ? this[f.op](s.getTime(), parseDateTime(f.compValue))
+            : this[f.op](s, f.compValue, f.attrPath)
         );
     }
   }
