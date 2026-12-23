@@ -57,6 +57,40 @@ describe("tokenizer", () => {
     );
   });
 
+  it("$ref sub-attribute after ValPath", () => {
+    assert.deepEqual(
+      tokenizer('members[type eq "User"].$ref eq "foo"'),
+      [
+        tok("members", "Word"),
+        tok("[", "Bracket"),
+        tok("type", "Word"),
+        tok("eq", "Word"),
+        tok('"User"', "Quoted"),
+        tok("].", "Bracket"),
+        tok("$ref", "Word"),
+        tok("eq", "Word"),
+        tok('"foo"', "Quoted"),
+        EOT,
+      ],
+    );
+  });
+
+  it("$ref ignores case", () => {
+    assert.deepEqual(tokenizer("members.$REF pr"), [
+      tok("members.$REF", "Word"),
+      tok("pr", "Word"),
+      EOT,
+    ]);
+  });
+
+  // $ref is the only SCIM attribute starting with "$". Others stay rejected so
+  // that names like $where never reach callers building database queries.
+  ["$where", "$reference", "$", "members.$where"].forEach((name) => {
+    it(`${name} is not an AttrPath`, () => {
+      assert.throws(() => tokenizer(`${name} eq "foo"`), /unexpected token \$/);
+    });
+  });
+
   it("support of quoted values", () => {
     assert.deepEqual(tokenizer('displayName eq "Alice \\"and\\" Bob"'), [
       tok("displayName", "Word"),
