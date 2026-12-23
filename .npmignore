@@ -2,3 +2,5 @@ test/
 lib/test
 lib/tsconfig.tsbuildinfo
 .claude/
+release-please-config.json
+.release-please-manifest.json
