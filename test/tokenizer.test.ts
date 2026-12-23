@@ -57,6 +57,40 @@ describe("tokenizer", () => {
     );
   });
 
+  it("$ref sub-attribute after ValPath", () => {
+    assert.deepEqual(
+      tokenizer('members[type eq "User"].$ref eq "foo"'),
+      [
+        tok("members", "Word"),
+        tok("[", "Bracket"),
+        tok("type", "Word"),
+        tok("eq", "Word"),
+        tok('"User"', "Quoted"),
+        tok("].", "Bracket"),
+        tok("$ref", "Word"),
+        tok("eq", "Word"),
+        tok('"foo"', "Quoted"),
+        EOT,
+      ],
+    );
+  });
+
+  it("$ref ignores case", () => {
+    assert.deepEqual(tokenizer("members.$REF pr"), [
+      tok("members.$REF", "Word"),
+      tok("pr", "Word"),
+      EOT,
+    ]);
+  });
+
+  // $ref is the only SCIM attribute starting with "$". Others stay rejected so
+  // that names like $where never reach callers building database queries.
+  ["$where", "$reference", "$", "members.$where"].forEach((name) => {
+    it(`${name} is not an AttrPath`, () => {
+      assert.throws(() => tokenizer(`${name} eq "foo"`), /unexpected token \$/);
+    });
+  });
+
   it("support of quoted values", () => {
     assert.deepEqual(tokenizer('displayName eq "Alice \\"and\\" Bob"'), [
       tok("displayName", "Word"),
@@ -64,5 +98,23 @@ describe("tokenizer", () => {
       tok('"Alice \\"and\\" Bob"', "Quoted"),
       EOT,
     ]);
+  });
+
+  it("line breaks in quoted values", () => {
+    assert.deepEqual(tokenizer('userName eq "a\n\nb"'), [
+      tok("userName", "Word"),
+      tok("eq", "Word"),
+      tok('"a\n\nb"', "Quoted"),
+      EOT,
+    ]);
+  });
+
+  // ReDoS regression: fails on mocha's default 2s timeout if backtracking is
+  // exponential. Keep it at 30 line breaks, more would hang instead of failing.
+  it("unterminated quoted value with many line breaks", () => {
+    assert.throws(
+      () => tokenizer('userName eq "' + "\n".repeat(30) + "x"),
+      /unexpected token/,
+    );
   });
 });

@@ -1,3 +1,4 @@
 test/
 lib/test
 lib/tsconfig.tsbuildinfo
+.claude/

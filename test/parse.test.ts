@@ -253,6 +253,12 @@ describe('parse', () => {
         eq("name", "foo"),
       )
     );
+    test(`members[$ref eq "foo"]`, v("members", eq("$ref", "foo")));
+    test(`members.$ref eq "foo"`, eq("members.$ref", "foo"));
+    test(
+      `members[type eq "User"].$ref eq "foo"`,
+      and(v("members", eq("type", "User")), eq("members.$ref", "foo"))
+    );
     test(
       `emails[type eq "work" and value co "@example.com"] or ims[type eq "xmpp" and value co "@foo.com"]`,
       or(
@@ -282,6 +288,16 @@ describe('parse', () => {
       }
     })
   })
+
+  describe("$ref is only a whole name or the last sub-attribute", () => {
+    const urn = "urn:ietf:params:scim:schemas:core:2.0:Group:members.$ref";
+    test(`${urn} eq "foo"`, eq(urn, "foo"));
+    ["a$ref", "$ref$ref", "$ref-x", "$ref%24where", "$ref.x"].forEach((name) => {
+      it(`${name} is rejected`, () => {
+        assert.throws(() => parse(`${name} eq "foo"`), /unexpected token/i);
+      });
+    });
+  });
 
   describe('attrPath start with number', () => {
     test('064869bf-be25-466f-803d-004a0540574b eq "bjensen"', eq("064869bf-be25-466f-803d-004a0540574b", "bjensen"));
