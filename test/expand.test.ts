@@ -42,6 +42,7 @@ describe("expand", () => {
   describe("value paths", () => {
     test(`p1[${e1}]`, eq("p1.n1", 1));
     test(`p1[p2[${e1}]]`, eq("p1.p2.n1", 1));
+    test('members[$ref eq "foo"]', eq("members.$ref", "foo"));
   });
 
   describe("distributing 'and's", () => {

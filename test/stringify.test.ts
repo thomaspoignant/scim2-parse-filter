@@ -141,6 +141,12 @@ describe('stringify', () => {
       `userType eq "Employee" and emails[type eq "work" and value co "@example.com"]`,
       and(eq("userType", "Employee"), v("emails", and(eq("type", "work"), op("co", "value", "@example.com"))))
     );
+    test(`members[$ref eq "foo"]`, v("members", eq("$ref", "foo")));
+    test(`members.$ref eq "foo"`, eq("members.$ref", "foo"));
+    test(
+      `members[type eq "User"] and members.$ref eq "foo"`,
+      and(v("members", eq("type", "User")), eq("members.$ref", "foo"))
+    );
     test(
       `emails[type eq "work" and value co "@example.com"] or ims[type eq "xmpp" and value co "@foo.com"]`,
       or(
@@ -255,6 +261,12 @@ describe('stringify', () => {
       )
     );
   });
+
+  it('consistent stringify and parse of backslashes', () => {
+    for (const text of ['a eq "domain\\\\user"', 'a eq "C:\\\\"', 'a eq "\\\\\\""']) {
+      assert.deepEqual(stringify(parse(text)), text)
+    }
+  })
 
   it('consistent stringify and parse', () => {
     const text = '064869bf-be25-466f-803d-004a0540574b eq "bjensen"'

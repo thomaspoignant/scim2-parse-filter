@@ -35,6 +35,7 @@ describe("flatten", () => {
       `xx[${e1} and ((${e2} and ${e4}))]`,
       and(eq("xx.n1", 1), eq("xx.n2", 2), eq("xx.n4", 4))
     );
+    test('members[$ref eq "foo"]', eq("members.$ref", "foo"));
     test('not a pr', not(pr('a')));
     test('not a[b pr]', not(pr('a.b')));
     test('a[not b pr]', not(pr('a.b')));

@@ -11,8 +11,10 @@ export function tokenizer(f: string): Token[] {
   const ret: Token[] = [];
   let rest = f;
   const patterns = /^(?:(\s+)|(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![-\w._:\/]))|("(?:[^"\\]|\\.)*")|([[()]|]\.?)|(\w[-\w._:\/%]*))/;
+  // $ref is the only attribute RFC 7643 defines with a "$". It is a whole name or the last sub-attribute.
+  const ref = /^(?:\w[-\w.:/%]*\.)?\$ref(?![-$\w.:/%])/i;
   let n;
-  while ((n = patterns.exec(rest))) {
+  while ((n = ref.exec(rest) || patterns.exec(rest))) {
     if (n[1] || n[0].length === 0) {
       //
     } else if (n[2]) {
@@ -20,12 +22,13 @@ export function tokenizer(f: string): Token[] {
       const type = /^\d[-\w.]*\s/.test(rest) ? "Word" : "Number";
       ret.push({ literal: n[2], type });
     } else if (n[3]) {
-      const literal = n[3].replace(/\\(?!")/g, '\\\\');
+      // Keep the escapes \\ and \", any other backslash stands for itself.
+      const literal = n[3].replace(/\\["\\]|\\/g, m => m.length === 2 ? m : "\\\\");
       ret.push({ literal, type: "Quoted" });
     } else if (n[4]) {
       ret.push({ literal: n[4], type: "Bracket" });
-    } else if (n[5]) {
-      ret.push({ literal: n[5], type: "Word" });
+    } else {
+      ret.push({ literal: n[0], type: "Word" });
     }
     rest = rest.substring(n.index + n[0].length);
   }
