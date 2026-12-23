@@ -39,6 +39,23 @@ describe("tokenizer", () => {
     );
   });
 
+  it("(123 eq -12) and title pr", () => {
+    assert.deepEqual(
+      [
+        tok("(", "Bracket"),
+        tok("123", "Word"),
+        tok("eq", "Word"),
+        tok("-12", "Number"),
+        tok(")", "Bracket"),
+        tok("and", "Word"),
+        tok("title", "Word"),
+        tok("pr", "Word"),
+        EOT,
+      ],
+      tokenizer("(123 eq -12) and title pr"),
+    );
+  });
+
   it("sub-attribute after ValPath", () => {
     assert.deepEqual(
       tokenizer('emails[type eq "work"].value eq "user@example.com"'),
