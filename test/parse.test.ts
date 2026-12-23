@@ -274,6 +274,21 @@ describe('parse', () => {
     );
   });
 
+  describe('backslash in value', () => {
+    test('userName eq "domain\\\\user"', eq("userName", "domain\\user"));
+    test('path eq "C:\\\\"', eq("path", "C:\\"));
+    test('path eq "a\\\\\\"b"', eq("path", 'a\\"b'));
+    test('path eq "\\\\" and x pr', and(eq("path", "\\"), pr("x")));
+
+    it('consistent parse and stringify of backslashes', () => {
+      for (const value of ['domain\\user', 'C:\\', '\\\\server\\share', '\\"', '"\\', '\\\\']) {
+        const f : Filter = { op: 'eq', attrPath: 'a', compValue: value }
+
+        assert.deepEqual(parse(stringify(f)), f)
+      }
+    })
+  })
+
   describe("$ref is only a whole name or the last sub-attribute", () => {
     const urn = "urn:ietf:params:scim:schemas:core:2.0:Group:members.$ref";
     test(`${urn} eq "foo"`, eq(urn, "foo"));
